@@ -1,0 +1,134 @@
+stages:
+  - install
+  - lint
+  - test
+  - build
+  - deploy
+
+# -----------------------------
+# Variables (edit these in forks)
+# -----------------------------
+variables:
+  NODE_IMAGE: "node:20-bookworm"
+
+  # Choose your package manager command.
+  # Examples:
+  #   npm:  "npm"
+  #   pnpm: "corepack pnpm"
+  #   yarn: "corepack yarn"
+  PM: "npm"
+
+  # Command used to install dependencies.
+  # Examples:
+  #   npm:  "ci"
+  #   pnpm: "install --frozen-lockfile"
+  #   yarn: "install --immutable"
+  PM_INSTALL: "ci"
+
+  # Examples:
+  #   npm: "package-lock.json"
+  #   pnpm: "pnpm-lock.yaml"
+  #   yarn: "yarn.lock"
+  PM_LOCKFILE: "package-lock.json"
+
+  # Vite output directory (defaults to "dist")
+  BUILD_DIR: "dist"
+
+  # GitLab Pages requires artifacts under "public"
+  PAGES_DIR: "public"
+
+default:
+  image: "$NODE_IMAGE"
+  interruptible: true
+  cache:
+    key:
+      # Cache per branch (prevents cache poisoning across branches)
+      prefix: "${CI_PROJECT_PATH_SLUG}-${CI_COMMIT_REF_SLUG}"
+      files:
+        - "${PM_LOCKFILE}"
+    paths:
+      - node_modules/
+      - .npm/
+      - .pnpm-store/
+      - .yarn/cache/
+  before_script:
+    # Helpful diagnostics
+    - node --version
+    - $PM --version || true
+    # Keep caches inside the project so GitLab cache can persist them
+    - export npm_config_cache="$CI_PROJECT_DIR/.npm"
+    - export YARN_CACHE_FOLDER="$CI_PROJECT_DIR/.yarn/cache"
+    - export PNPM_HOME="$CI_PROJECT_DIR/.pnpm"
+    - export PNPM_STORE_PATH="$CI_PROJECT_DIR/.pnpm-store"
+
+# -----------------------------
+# Install (produces node_modules as artifact for later jobs)
+# -----------------------------
+install:
+  stage: install
+  script:
+    - $PM $PM_INSTALL
+  artifacts:
+    expire_in: 1 hour
+    paths:
+      - node_modules/
+
+# -----------------------------
+# Lint
+# -----------------------------
+lint:
+  stage: lint
+  needs: ["install"]
+  script:
+    - $PM run lint
+
+# -----------------------------
+# Test
+# -----------------------------
+test:
+  stage: test
+  needs: ["install"]
+  script:
+    - $PM run test
+
+# Optional: coverage job if you want it
+# coverage:
+#   stage: test
+#   needs: ["install"]
+#   script:
+#     - $PM run coverage
+#   artifacts:
+#     when: always
+#     expire_in: 1 week
+#     paths:
+#       - coverage/
+
+# -----------------------------
+# Build
+# -----------------------------
+build:
+  stage: build
+  needs: ["install"]
+  script:
+    - $PM run build
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - "$BUILD_DIR/"
+
+# -----------------------------
+# Deploy to GitLab Pages
+# -----------------------------
+pages:
+  stage: deploy
+  needs: ["build"]
+  script:
+    - rm -rf "$PAGES_DIR"
+    - mkdir -p "$PAGES_DIR"
+    - cp -r "$BUILD_DIR"/. "$PAGES_DIR"/
+  artifacts:
+    paths:
+      - "$PAGES_DIR"
+  # Deploy pages only from default branch (change if you want)
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
