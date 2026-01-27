@@ -49,6 +49,7 @@
     "@eslint/markdown": "^7.5.1",
     "@html-eslint/eslint-plugin": "^0.52.1",
     "@html-eslint/parser": "^0.54.0",
+    "@stylistic/eslint-plugin": "^5.7.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@types/audioworklet": "^0.0.92",
     "@types/node": "^25.0.2",

@@ -3,18 +3,46 @@ import { default as js } from "@eslint/js";
 import { default as json } from "@eslint/json";
 import { default as markdown } from "@eslint/markdown";
 import { default as html } from "@html-eslint/eslint-plugin";
+import { default as stylistic } from "@stylistic/eslint-plugin";
 import { default as prettier } from "eslint-config-prettier/flat";
-// import { default as yaml } from "eslint-plugin-yaml";
 import { defineConfig, globalIgnores } from "eslint/config";
 import { default as globals } from "globals";
 import { default as tseslint } from "typescript-eslint";
 
+const TS_FILES = ["**/*.{ts,mts,cts}", "**/*.d.{ts,mts,cts}"];
+const JS_FILES = ["**/*.{js,mjs,cjs}", "**/*.d.{js,mjs,cjs}"];
+const JS_TS_FILES = ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"];
+
 const config = defineConfig([
+  globalIgnores([
+    ".bak",
+    "**/.bak/**",
+    ".tmp",
+    "**/.tmp/**",
+    ".vscode",
+    "**/.vscode/**",
+    "coverage",
+    "**/coverage/**",
+    "reporter",
+    "**/reporter/**",
+    "node_modules",
+    "**/node_modules/**",
+    "build",
+    "**/build/**",
+    "dist",
+    "**/dist/**",
+    "out",
+    "**/out/**",
+    "vcpkg_installed",
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lockfile.yml",
+  ]),
   // --------------------------------------------------------------------------
   // JS (and JS-ish)
   // --------------------------------------------------------------------------
   {
-    files: ["**/*.{js,mjs,cjs}", "**/*.d.{js,mjs,cjs}"],
+    files: JS_FILES,
     plugins: { js },
     extends: ["js/recommended"],
     languageOptions: {
@@ -23,20 +51,38 @@ const config = defineConfig([
   },
 
   // --------------------------------------------------------------------------
-  // TS
+  // TS recommended (SCOPED!)
   // --------------------------------------------------------------------------
-  tseslint.configs.recommended,
+  ...tseslint.configs.recommended.map((cfg) => ({
+    ...cfg,
+    files: TS_FILES,
+  })),
+
+  // --------------------------------------------------------------------------
+  // Your project-local overrides (optional)
+  // --------------------------------------------------------------------------
   {
-    files: ["**/*.{ts,mts,cts}", "**/*.d.{ts,mts,cts}"],
-    // ...tseslint.configs.recommended, // recommended (non type-aware)
+    files: TS_FILES,
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
     },
+    rules: {
+      "@typescript-eslint/no-namespace": "off",
+      "@typescript-eslint/no-unused-vars": "warn",
+    },
   },
 
-  // -----------------------
+  // --------------------------------------------------------------------------
+  // Stylistic
+  // --------------------------------------------------------------------------
+  {
+    files: [...JS_FILES, ...TS_FILES],
+    plugins: { "@stylistic": stylistic },
+  },
+
+  // --------------------------------------------------------------------------
   // JSON / JSONC / JSON5 (ESLint language plugin)
-  // -----------------------
+  // --------------------------------------------------------------------------
   {
     files: ["**/*.json"],
     plugins: { json },
@@ -56,9 +102,9 @@ const config = defineConfig([
     extends: ["json/recommended"],
   },
 
-  // -----------------------
+  // --------------------------------------------------------------------------
   // Markdown (ESLint language plugin)
-  // -----------------------
+  // --------------------------------------------------------------------------
   {
     files: ["**/*.md"],
     plugins: { markdown },
@@ -66,9 +112,9 @@ const config = defineConfig([
     extends: ["markdown/recommended"],
   },
 
-  // -----------------------
+  // --------------------------------------------------------------------------
   // CSS (ESLint language plugin)
-  // -----------------------
+  // --------------------------------------------------------------------------
   {
     files: ["**/*.css"],
     plugins: { css },
@@ -76,9 +122,9 @@ const config = defineConfig([
     extends: ["css/recommended"],
   },
 
-  // -----------------------
+  // --------------------------------------------------------------------------
   // HTML files (html-eslint language plugin)
-  // -----------------------
+  // --------------------------------------------------------------------------
   {
     files: ["**/*.html"],
     plugins: { html },
@@ -86,46 +132,31 @@ const config = defineConfig([
     language: "html/html",
     rules: {
       "html/no-duplicate-class": "error",
+      // Let Prettier own formatting
+      "html/indent": "off",
+      "html/no-extra-spacing-attrs": "off",
+      "html/require-closing-tags": "off",
     },
   },
 
-  // -----------------------
+  // --------------------------------------------------------------------------
   // HTML in JS/TS template literals (no language needed)
-  // -----------------------
+  // --------------------------------------------------------------------------
   {
-    files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
+    files: JS_TS_FILES,
     plugins: { html },
     rules: {
-      // pick whatever you care about:
-      // "html/require-img-alt": "error",
+      // e.g. "html/require-img-alt": "error",
     },
   },
 
-  // -----------------------
-  // Your project-local overrides (optional)
-  // -----------------------
-  //   project,
-
-  // -----------------------
+  // --------------------------------------------------------------------------
   // Prettier last (turn off conflicting stylistic rules)
-  // -----------------------
+  // --------------------------------------------------------------------------
   prettier,
 
   // yaml.configs.recommended,
   prettier,
-  globalIgnores([
-    ".bak",
-    ".tmp",
-    ".vscode",
-    "node_modules",
-    "build",
-    "dist",
-    "out",
-    "vcpkg_installed",
-    "package-lock.json",
-    "yarn.lock",
-    "pnpm-lockfile.yml",
-  ]),
 ]);
 
 export default config;

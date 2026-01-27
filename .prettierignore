@@ -5,6 +5,7 @@ dist/
 out/
 
 coverage/
+reporter/
 
 .bak/
 .tmp/
