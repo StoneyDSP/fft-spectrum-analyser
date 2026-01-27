@@ -1,0 +1,77 @@
+# =============================================================================
+# Baseline: normalize text files.
+# - Stored in repo as LF
+# - Checked out using platform/default Git settings ("native")
+# =============================================================================
+* text=auto
+
+# -----------------------------------------------------------------------------
+# GitHub Linguist overrides
+# -----------------------------------------------------------------------------
+# Prefer .jsonc for commented JSON; if you really mean “treat ALL .json as
+# JSONC”, keep *.json instead, but that's usually not what you want.
+*.jsonc linguist-language=JSON with Comments
+
+# -----------------------------------------------------------------------------
+# Windows-native formats that should be CRLF in the working tree
+# (even if someone's Git config would otherwise use LF)
+# -----------------------------------------------------------------------------
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.sln  text eol=crlf
+
+# (Optional common Windows project files)
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf
+*.vcxproj          text eol=crlf
+*.vcxproj.filters  text eol=crlf
+
+# UTF-16 support
+*.rc -text
+
+# -----------------------------------------------------------------------------
+# Explicit binaries (prevents text conversion/diffs)
+# -----------------------------------------------------------------------------
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pdf  binary
+
+*.zip  binary
+*.7z   binary
+*.gz   binary
+*.bz2  binary
+*.xz   binary
+
+*.mp3  binary
+*.wav  binary
+*.mp4  binary
+*.mov  binary
+
+*.bin  binary
+*.pfx  binary
+*.exe  binary
+*.dll  binary
+*.so   binary
+*.dylib binary
+
+# -----------------------------------------------------------------------------
+# Optional: “always LF” text files (docs/licenses/etc.)
+# Only add these if you *want to override* native checkout here.
+# Otherwise, leave them to baseline/native behavior.
+# -----------------------------------------------------------------------------
+LICENSE  text eol=lf
+AUTHORS  text eol=lf
+VERSION  text eol=lf
+
+# -----------------------------------------------------------------------------
+# Optional: generated/lock files can be marked to reduce diff noise
+# (Only do this if you truly don't want to review changes.)
+# -----------------------------------------------------------------------------
+# package-lock.json -diff
+# pnpm-lock.yaml    -diff
+# yarn.lock         -diff

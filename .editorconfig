@@ -1,0 +1,94 @@
+# Stop searching in parent directories
+root = true
+
+# ==========================================================
+# Global defaults
+# ==========================================================
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# LF everywhere by default (even on Windows)
+end_of_line = lf
+
+# CRT discipline
+max_line_length = 80
+
+# Safe default indentation
+indent_style = space
+indent_size = 4
+
+# ==========================================================
+# Windows-native files (must be CRLF)
+# ==========================================================
+[*.{bat,cmd,sln,ps1,psm1,psd1,vcxproj,vcxproj.filters}]
+end_of_line = crlf
+
+# ==========================================================
+# C / C++ (tabs for indent, spaces for alignment)
+# ==========================================================
+[*.{c,h,cc,hh,cpp,hpp,cxx,hxx,inl,ipp,ixx,cppm,tlh,tli}]
+indent_style = tab
+indent_size = tab
+tab_width = 4
+
+# ==========================================================
+# CMake
+# ==========================================================
+[{CMakeLists.txt,*.cmake}]
+indent_style = space
+indent_size = 4
+
+# ==========================================================
+# JavaScript / TypeScript / JSON
+# ==========================================================
+[*.{js,jsx,ts,tsx,json,jsonc}]
+indent_style = space
+indent_size = 2
+
+# ==========================================================
+# YAML
+# ==========================================================
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# ==========================================================
+# Markdown
+# ==========================================================
+[*.md]
+trim_trailing_whitespace = false
+max_line_length = off
+
+# ==========================================================
+# Makefiles (tabs are mandatory)
+# ==========================================================
+[{Makefile,*.mk}]
+indent_style = tab
+tab_width = 4
+
+# ==========================================================
+# Shell scripts
+# ==========================================================
+[*.sh]
+end_of_line = lf
+indent_style = space
+indent_size = 4
+
+# ==========================================================
+# Python
+# ==========================================================
+[*.py]
+indent_style = space
+indent_size = 4
+max_line_length = 80
+
+# ==========================================================
+# Windows resource files (UTF-16, CRLF)
+# ==========================================================
+[*.rc]
+charset = utf-16le
+end_of_line = crlf
+indent_style = space
+indent_size = 4
