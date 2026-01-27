@@ -1,9 +1,15 @@
 {
+  "editor.rulers": [
+    80
+  ],
+  "editor.trimAutoWhitespace": true,
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
   "editor.detectIndentation": false,
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
   "[javascript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
@@ -13,9 +19,6 @@
   "[swift]": {
     "editor.defaultFormatter": "swiftlang.swift-vscode"
   },
-  "editor.rulers": [
-    80
-  ],
   "eslint.enable": true,
   "prettier.enable": true,
   "eslint.validate": [
