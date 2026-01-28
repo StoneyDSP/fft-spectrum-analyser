@@ -1,7 +1,7 @@
 {
   "audioContextOptions": {
     "sampleRate": 44100,
-    "latencyHint": 20
+    "latencyHint": 0
   },
   "workletOptions": {},
   "audioWorkletNodeOptions": {

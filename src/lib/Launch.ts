@@ -88,7 +88,7 @@ export function Launch(
       spectrum.setFloor(-120.0);
       spectrum.setCeiling(12.0);
       spectrum.setSmoothingTimeConstant(0.0); // “integration time 0ms”
-      spectrum.setPersistence(0.1);
+      spectrum.setPersistence(0.5);
       spectrum.setMode("LR"); // "M" or "LR"
 
       master.connect(audioContext.destination);
