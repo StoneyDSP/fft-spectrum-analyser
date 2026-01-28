@@ -1,179 +1,235 @@
-/**
- * Lightweight spectrum analyser (Canvas2D) with big FFT sizes and deep floor.
- *
- * @example
- * ```ts
- * const spec: SpectrumAnalyser = createSpectrumAnalyser(ctx, master)
- * .setFFTSize(32768)                         // number of FFT bins
- * .setFloor(-120.0)                          // low detector threshold
- * .setCeiling(0.0)                           // high detector threshold
- * .setMode("LR");                            // "LR" or "M"
- *
- * // don't forget to call this when you're done!
- * spec.destroy();
- * ```
- */
-export interface SpectrumAnalyser {
+const PARAMS: SpectrumAnalyser.Params = {
+  mode: "LR",
+  fftSize: 32768,
+  smoothingTimeConstant: 0.0,
+  maxDecibels: 0.0,
+  minDecibels: -450.0,
+};
+
+class SpectrumAnalyser {
+  constructor(
+    ctx: AudioContext,
+    parent: AudioNode,
+    canvasEl: HTMLCanvasElement,
+    params?: Partial<SpectrumAnalyser.Params> | undefined
+  ) {
+    const mergedParams: SpectrumAnalyser.Params = {
+      mode: params?.mode ?? PARAMS.mode,
+      fftSize: params?.fftSize ?? PARAMS.fftSize,
+      smoothingTimeConstant:
+        params?.smoothingTimeConstant ?? PARAMS.smoothingTimeConstant,
+      maxDecibels: params?.maxDecibels ?? PARAMS.maxDecibels,
+      minDecibels: params?.minDecibels ?? PARAMS.minDecibels,
+    };
+
+    this.parent = parent;
+
+    this.splitter = ctx.createChannelSplitter(2);
+    this.analyserL = ctx.createAnalyser();
+    this.analyserR = ctx.createAnalyser();
+
+    this.mode = mergedParams.mode;
+
+    // Start with something reasonable; user can change
+    this.analyserL.fftSize = mergedParams.fftSize;
+    this.analyserR.fftSize = mergedParams.fftSize;
+
+    // “Integration time”: 0 = none
+    this.analyserL.smoothingTimeConstant = mergedParams.smoothingTimeConstant;
+    this.analyserR.smoothingTimeConstant = mergedParams.smoothingTimeConstant;
+
+    // Reaper-ish huge dynamic range
+    this.analyserL.minDecibels = mergedParams.minDecibels;
+    this.analyserR.minDecibels = mergedParams.minDecibels;
+    this.analyserL.maxDecibels = mergedParams.maxDecibels;
+    this.analyserR.maxDecibels = mergedParams.maxDecibels;
+
+    parent.connect(this.splitter);
+    this.splitter.connect(this.analyserL, 0);
+    this.splitter.connect(this.analyserR, 1);
+
+    // ---- Data buffers
+    this.binCount = this.analyserL.frequencyBinCount;
+    this.dBL = new Float32Array(this.binCount);
+    this.dBR = new Float32Array(this.binCount);
+    this.dBM = new Float32Array(this.binCount);
+
+    // ---- Canvas
+    this.cv = canvasEl;
+
+    window.addEventListener("resize", this.onResize);
+    this.resize();
+
+    // ---- Animation
+    this.raf = 0;
+    this.frame();
+  }
+
+  /// PUBLIC
+
+  /**
+   *
+   */
+  public resize(): void {
+    const g = this.cv.getContext("2d", { alpha: false })!;
+
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = Math.floor(window.innerWidth * dpr);
+    const h = Math.floor(window.innerHeight * dpr);
+    if (this.cv.width !== w) this.cv.width = w;
+    if (this.cv.height !== h) this.cv.height = h;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
   /**
    *
    * @param mode `"LR"` or `"M"`
    */
-  setMode(mode: SpectrumAnalyser.Mode): void;
+  public setMode(mode: SpectrumAnalyser.Mode): SpectrumAnalyser {
+    this.mode = mode;
+    return this;
+  }
   /**
    *
    * @param freeze freezes the spectrum analyzer's display while `true`
    */
-  setFreeze(freeze: boolean): void;
+  public setFreeze(freeze: boolean): SpectrumAnalyser {
+    this.freeze = freeze;
+    return this;
+  }
   /**
    *
    * @param alpha01 0 hard clear, 1 lots of persistence
    */
-  setPersistence(alpha01: number): void;
+  public setPersistence(alpha01: number): SpectrumAnalyser {
+    this.persistence = this.clamp01(alpha01);
+    return this;
+  }
   /**
    *
    * @param size Number of FFT bins
    */
-  setFFTSize(size: SpectrumAnalyser.FFTSize): void;
+  public setFFTSize(size: SpectrumAnalyser.FFTSize): SpectrumAnalyser {
+    this.analyserL.fftSize = size as number;
+    this.analyserR.fftSize = size as number;
+    this.binCount = this.analyserL.frequencyBinCount;
+    this.dBL = new Float32Array(this.binCount);
+    this.dBR = new Float32Array(this.binCount);
+    this.dBM = new Float32Array(this.binCount);
+    return this;
+  }
   /**
    * low detector threshold
    *
    * @param minDb e.g. -120
    */
-  setFloor(minDb: number): void; //
+  public setFloor(minDb: number): SpectrumAnalyser {
+    this.analyserL.minDecibels = minDb;
+    this.analyserR.minDecibels = minDb;
+    return this;
+  }
   /**
    * high detector threshold
    *
    * @param maxDb e.g. 0
    */
-  setCeiling(maxDb: number): void; //
+  public setCeiling(maxDb: number): SpectrumAnalyser {
+    this.analyserL.maxDecibels = maxDb;
+    this.analyserR.maxDecibels = maxDb;
+    return this;
+  }
   /**
    *
    * @param v 0..1 (0 = “integration 0ms-ish”)
    */
-  setSmoothingTimeConstant(v: number): void; //
+  public setSmoothingTimeConstant(v: number): SpectrumAnalyser {
+    this.analyserL.smoothingTimeConstant = v;
+    this.analyserR.smoothingTimeConstant = v;
+    return this;
+  }
   /**
    *
    */
-  destroy(): void;
-}
+  public destroy(): void {
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener("resize", this.onResize);
 
-namespace SpectrumAnalyser {
+    try {
+      this.parent.disconnect(this.splitter);
+    } catch (e) {
+      console.error(e);
+    }
+    try {
+      this.splitter.disconnect();
+    } catch (e) {
+      console.error(e);
+    }
+
+    // this.cv.remove();
+  }
+
+  /// PROTECTED
+
   /**
-   * - "M" - Mid only
-   * - "LR" - overlay L/R
+   *
    */
-  export type Mode = "M" | "LR";
-  export type FFTSize =
-    | 32
-    | 64
-    | 128
-    | 256
-    | 512
-    | 1024
-    | 2048
-    | 4096
-    | 8192
-    | 16384
-    | 32768;
-}
-
-/**
- *
- *
- * @param ctx
- * @param master
- * @returns {SpectrumAnalyser}
- *
- * @example
- * ```ts
- * const spec: SpectrumAnalyser = createSpectrumAnalyser(ctx, master)
- * .setFFTSize(32768)                         // number of FFT bins
- * .setFloor(-120.0)                          // low detector threshold
- * .setCeiling(0.0)                           // high detector threshold
- * .setMode("LR");                            // "LR" or "M"
- *
- * // don't forget to call this when you're done!
- * spec.destroy();
- * ```
- */
-export function createSpectrumAnalyser(
-  ctx: AudioContext,
-  master: AudioNode
-): SpectrumAnalyser {
-  // ---- Audio wiring: master -> splitter -> analyserL/R
-  const splitter = ctx.createChannelSplitter(2);
-
-  const analyserL = ctx.createAnalyser();
-  const analyserR = ctx.createAnalyser();
-
-  // Start with something reasonable; user can change
-  analyserL.fftSize = 32768;
-  analyserR.fftSize = 32768;
-
-  // “Integration time”: 0 = none
-  analyserL.smoothingTimeConstant = 0.0;
-  analyserR.smoothingTimeConstant = 0.0;
-
-  // Reaper-ish huge dynamic range
-  analyserL.minDecibels = -450;
-  analyserR.minDecibels = -450;
-  analyserL.maxDecibels = 0;
-  analyserR.maxDecibels = 0;
-
-  master.connect(splitter);
-  splitter.connect(analyserL, 0);
-  splitter.connect(analyserR, 1);
+  protected readonly splitter: ChannelSplitterNode;
+  /**
+   *
+   */
+  protected readonly analyserL: AnalyserNode;
+  /**
+   *
+   */
+  protected readonly analyserR: AnalyserNode;
+  /**
+   *
+   */
+  protected readonly cv: HTMLCanvasElement;
 
   // ---- Data buffers
-  let binCount = analyserL.frequencyBinCount;
-  let dBL = new Float32Array(binCount);
-  let dBR = new Float32Array(binCount);
-  let dBM = new Float32Array(binCount);
-
-  // ---- Canvas
-  const cv = document.createElement("canvas");
-  cv.id = "spectrum";
-  cv.style.position = "fixed";
-  cv.style.left = "0";
-  cv.style.top = "0";
-  cv.style.width = "100vw";
-  cv.style.height = "100vh";
-  cv.style.display = "block";
-  cv.style.background = "black";
-  document.body.appendChild(cv);
-
-  const g = cv.getContext("2d", { alpha: false })!;
-
-  function resize() {
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    const w = Math.floor(window.innerWidth * dpr);
-    const h = Math.floor(window.innerHeight * dpr);
-    if (cv.width !== w) cv.width = w;
-    if (cv.height !== h) cv.height = h;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-  }
-  window.addEventListener("resize", resize);
-  resize();
+  protected binCount: number;
+  protected dBL: Float32Array<ArrayBuffer>;
+  protected dBR: Float32Array<ArrayBuffer>;
+  protected dBM: Float32Array<ArrayBuffer>;
 
   // ---- Controls
-  let mode: SpectrumAnalyser.Mode = "M";
-  let freeze = false;
-  let persistence = 0.25; // 0..1 (higher = more persistence)
+  protected mode: SpectrumAnalyser.Mode = "M";
+  protected freeze = false;
+  protected persistence = 0.25; // 0..1 (higher = more persistence)
 
-  function clamp01(x: number) {
+  // ---- Animation
+  protected raf: number;
+
+  protected readonly parent: AudioNode;
+
+  /**
+   *
+   */
+  protected clamp01(x: number) {
     return x < 0 ? 0 : x > 1 ? 1 : x;
   }
 
-  function clearOrFade() {
-    const p = clamp01(persistence);
+  /**
+   *
+   */
+  protected clearOrFade() {
+    const g = this.cv.getContext("2d", { alpha: false })!;
+
+    const p = this.clamp01(this.persistence);
     const overlayAlpha = p === 0 ? 1 : 0.03 + (1 - p) * 0.35;
     g.fillStyle = `rgba(0,0,0,${overlayAlpha})`;
-    g.fillRect(0, 0, cv.width, cv.height);
+    g.fillRect(0, 0, this.cv.width, this.cv.height);
   }
 
-  function drawGrid() {
-    const w = cv.width;
-    const h = cv.height;
+  /**
+   *
+   */
+  protected drawGrid() {
+    const g = this.cv.getContext("2d", { alpha: false })!;
+
+    const w = this.cv.width;
+    const h = this.cv.height;
 
     g.save();
     g.globalAlpha = 0.15;
@@ -202,26 +258,35 @@ export function createSpectrumAnalyser(
     g.restore();
   }
 
-  function recomputeMid() {
-    for (let i = 0; i < binCount; i++) {
+  /**
+   *
+   */
+  protected recomputeMid() {
+    for (let i = 0; i < this.binCount; i++) {
       // Convert dB -> linear, average, back to dB.
       // This makes “M” behave more like summing energies rather than averaging
       // dB numbers.
-      const lLin = Math.pow(10, dBL[i]! / 20);
-      const rLin = Math.pow(10, dBR[i]! / 20);
+      const lLin = Math.pow(10, this.dBL[i]! / 20);
+      const rLin = Math.pow(10, this.dBR[i]! / 20);
       const mLin = 0.5 * (lLin + rLin);
-      dBM[i] = 20 * Math.log10(Math.max(1e-20, mLin));
+      this.dBM[i] = 20 * Math.log10(Math.max(1e-20, mLin));
     }
   }
 
-  function dbToY(db: number, minDb: number, maxDb: number, h: number) {
+  /**
+   *
+   */
+  protected dbToY(db: number, minDb: number, maxDb: number, h: number): number {
     // minDb at bottom, maxDb at top
     const t = (db - minDb) / (maxDb - minDb);
     const clamped = t < 0 ? 0 : t > 1 ? 1 : t;
     return h - clamped * h;
   }
 
-  function binToXLog(i: number, binCountLocal: number, w: number) {
+  /**
+   *
+   */
+  protected binToXLog(i: number, binCountLocal: number, w: number): number {
     // Log-ish frequency axis mapping without computing actual Hz per bin:
     // map i in [1..N-1] to log space.
     // i=0 is DC; we’ll start at 1.
@@ -229,132 +294,103 @@ export function createSpectrumAnalyser(
     return x * w;
   }
 
-  function drawTrace(dbArr: Float32Array, strokeStyle: string) {
-    const w = cv.width;
-    const h = cv.height;
-    const minDb = analyserL.minDecibels;
-    const maxDb = analyserL.maxDecibels;
+  protected drawTrace(dbArr: Float32Array, strokeStyle: string) {
+    const g = this.cv.getContext("2d", { alpha: false })!;
+
+    const w = this.cv.width;
+    const h = this.cv.height;
+    const minDb = this.analyserL.minDecibels;
+    const maxDb = this.analyserL.maxDecibels;
 
     g.strokeStyle = strokeStyle;
     g.lineWidth = Math.max(1, Math.floor(w / 900));
     g.beginPath();
 
     // Skip DC bin for nicer plots
-    for (let i = 1; i < binCount; i++) {
-      const x = binToXLog(i, binCount, w);
-      const y = dbToY(dbArr[i]!, minDb, maxDb, h);
+    for (let i = 1; i < this.binCount; i++) {
+      const x = this.binToXLog(i, this.binCount, w);
+      const y = this.dbToY(dbArr[i]!, minDb, maxDb, h);
       if (i === 1) g.moveTo(x, y);
       else g.lineTo(x, y);
     }
     g.stroke();
   }
 
-  // ---- Animation
-  let raf = 0;
-  function frame() {
-    raf = requestAnimationFrame(frame);
+  protected frame() {
+    const g = this.cv.getContext("2d", { alpha: false })!;
 
-    if (!freeze) {
-      analyserL.getFloatFrequencyData(dBL);
-      analyserR.getFloatFrequencyData(dBR);
-      recomputeMid();
+    this.raf = requestAnimationFrame(this.onFrame);
+
+    if (!this.freeze) {
+      this.analyserL.getFloatFrequencyData(this.dBL);
+      this.analyserR.getFloatFrequencyData(this.dBR);
+      this.recomputeMid();
     }
 
-    clearOrFade();
-    drawGrid();
+    this.clearOrFade();
+    this.drawGrid();
 
     // Traces
-    if (mode === "M") {
-      drawTrace(dBM, "lime");
+    if (this.mode === "M") {
+      this.drawTrace(this.dBM, "lime");
     } else {
-      drawTrace(dBL, "lime");
-      drawTrace(dBR, "cyan");
+      this.drawTrace(this.dBL, "lime");
+      this.drawTrace(this.dBR, "cyan");
     }
 
     // HUD
     g.save();
     g.globalAlpha = 0.85;
     g.fillStyle = "white";
-    g.font = `${Math.max(12, Math.floor(cv.width / 90))}px monospace`;
+    g.font = `${Math.max(12, Math.floor(this.cv.width / 90))}px monospace`;
     g.fillText(
-      `spectrum mode=${mode} freeze=${freeze ? "on" : "off"} fft=${analyserL.fftSize} floor=${analyserL.minDecibels}dB ceiling=${analyserL.maxDecibels}dB smooth=${analyserL.smoothingTimeConstant.toFixed(
+      `spectrum mode=${this.mode} freeze=${this.freeze ? "on" : "off"} fft=${this.analyserL.fftSize} floor=${this.analyserL.minDecibels}dB ceiling=${this.analyserL.maxDecibels}dB smooth=${this.analyserL.smoothingTimeConstant.toFixed(
         2
-      )} persistence=${persistence.toFixed(2)}`,
+      )} persistence=${this.persistence.toFixed(2)}`,
       16,
       28
     );
     g.restore();
   }
-  frame();
 
-  // ---- Public API
-  function setFFTSize(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    size: SpectrumAnalyser["setFFTSize"] extends (s: infer S) => any ? S : never
-  ) {
-    analyserL.fftSize = size as number;
-    analyserR.fftSize = size as number;
-    binCount = analyserL.frequencyBinCount;
-    dBL = new Float32Array(binCount);
-    dBR = new Float32Array(binCount);
-    dBM = new Float32Array(binCount);
+  private readonly onResize = () => this.resize();
+
+  private readonly onFrame = () => this.frame();
+
+  public static createSpectrumAnalyser(
+    ctx: AudioContext,
+    master: AudioNode,
+    canvasEl: HTMLCanvasElement
+  ): SpectrumAnalyser {
+    return new SpectrumAnalyser(ctx, master, canvasEl);
   }
-
-  function destroy() {
-    cancelAnimationFrame(raf);
-    window.removeEventListener("resize", resize);
-
-    try {
-      master.disconnect(splitter);
-    } catch (e) {
-      console.error(e);
-    }
-    try {
-      splitter.disconnect();
-    } catch (e) {
-      console.error(e);
-    }
-
-    cv.remove();
-  }
-
-  return {
-    setMode(m) {
-      mode = m;
-      return this;
-    },
-    setFreeze(v) {
-      freeze = v;
-      return this;
-    },
-    setPersistence(a) {
-      persistence = clamp01(a);
-      return this;
-    },
-    setFFTSize(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      size: SpectrumAnalyser["setFFTSize"] extends (s: infer S) => any
-        ? S
-        : never
-    ) {
-      setFFTSize(size);
-      return this;
-    },
-    setFloor(minDb) {
-      analyserL.minDecibels = minDb;
-      analyserR.minDecibels = minDb;
-      return this;
-    },
-    setCeiling(maxDb) {
-      analyserL.maxDecibels = maxDb;
-      analyserR.maxDecibels = maxDb;
-      return this;
-    },
-    setSmoothingTimeConstant(v) {
-      analyserL.smoothingTimeConstant = v;
-      analyserR.smoothingTimeConstant = v;
-      return this;
-    },
-    destroy,
-  };
 }
+
+declare namespace SpectrumAnalyser {
+  export type Params = {
+    fftSize: FFTSize;
+    smoothingTimeConstant: number;
+    minDecibels: number;
+    maxDecibels: number;
+    mode: Mode;
+  };
+  /**
+   * - "M" - Mid only
+   * - "LR" - overlay L/R
+   */
+  export type Mode = "M" | "LR";
+  export type FFTSize =
+    | 32
+    | 64
+    | 128
+    | 256
+    | 512
+    | 1024
+    | 2048
+    | 4096
+    | 8192
+    | 16384
+    | 32768;
+}
+
+export { SpectrumAnalyser };

@@ -1,27 +1,46 @@
-import { createSpectrumAnalyser } from "./SpectrumAnalyser";
-import {
-  addAudioWorkletModule,
-  createAudioContext,
-  createAudioWorkletNode,
-  getAudioWorklet,
-} from "./utils";
+import { SpectrumAnalyser } from "./SpectrumAnalyser";
+import { addAudioWorkletModule } from "./utils/addAudioWorkletModule";
+import { createAudioContext } from "./utils/createAudioContext";
+import { createAudioWorkletNode } from "./utils/createAudioWorkletNode";
+import { getAudioWorklet } from "./utils/getAudioWorklet";
+export { addAudioWorkletModule } from "./utils/addAudioWorkletModule";
+export { connectAudioWorkletNode } from "./utils/connectAudioWorkletNode";
+export { createAudioContext } from "./utils/createAudioContext";
+export { createAudioWorkletNode } from "./utils/createAudioWorkletNode";
+export { getAudioWorklet } from "./utils/getAudioWorklet";
 
 export function Launch(
   moduleURL: string | URL,
   name: string,
-  audioContextOptions?: AudioContextOptions,
-  workletOptions?: WorkletOptions,
-  workletNodeOptions?: AudioWorkletNodeOptions
+  options: {
+    audioContextOptions?: AudioContextOptions | undefined;
+    workletOptions?: WorkletOptions | undefined;
+    workletNodeOptions?: AudioWorkletNodeOptions | undefined;
+  }
 ): () => void {
+  const { audioContextOptions, workletNodeOptions, workletOptions } = options;
+
   const audioContext: AudioContext = createAudioContext(audioContextOptions);
   const audioWorklet: AudioWorklet = getAudioWorklet(audioContext);
 
-  let spectrum: ReturnType<typeof createSpectrumAnalyser> | null = null;
+  let spectrum: SpectrumAnalyser | null = null;
   let master: GainNode | null = null;
   let workletNode: AudioWorkletNode | null = null;
-  let started = false;
+  let started: boolean = false;
 
-  const onClick = async () => {
+  // ---- Canvas
+  const cv = document.createElement("canvas");
+  cv.id = "spectrum";
+  cv.style.position = "fixed";
+  cv.style.left = "0";
+  cv.style.top = "0";
+  cv.style.width = "100vw";
+  cv.style.height = "100vh";
+  cv.style.display = "block";
+  cv.style.background = "black";
+  document.body.appendChild(cv);
+
+  const onClick: () => Promise<void> = async () => {
     // First click: build graph + resume audio, once
     if (!started) {
       started = true;
@@ -39,11 +58,15 @@ export function Launch(
       workletNode.connect(master);
 
       /// Build spectrum analyzer
-      spectrum = createSpectrumAnalyser(audioContext, master);
+      spectrum = SpectrumAnalyser.createSpectrumAnalyser(
+        audioContext,
+        master,
+        cv
+      );
       spectrum.setFFTSize(32768);
       spectrum.setFloor(-120.0);
       spectrum.setCeiling(12.0);
-      spectrum.setSmoothingTimeConstant(0.0); // “integration time 0ms”
+      spectrum.setSmoothingTimeConstant(0.0125); // “integration time 0ms”
       spectrum.setPersistence(0.0);
       spectrum.setMode("LR"); // "M" or "LR"
 
@@ -67,7 +90,7 @@ export function Launch(
   document.addEventListener("click", onClick);
 
   // Cleanup for HMR / navigation
-  const destroy = () => {
+  const destroy: () => void = () => {
     document.removeEventListener("click", onClick);
 
     try {
@@ -82,6 +105,11 @@ export function Launch(
     }
     try {
       master?.disconnect();
+    } catch (e) {
+      console.error(e);
+    }
+    try {
+      cv?.remove();
     } catch (e) {
       console.error(e);
     }
