@@ -56,6 +56,8 @@ export function Launch(
     if (!started) {
       started = true;
 
+      app.style.display = "none";
+
       document.body.appendChild(cv);
 
       await addAudioWorkletModule(audioWorklet, moduleURL, workletOptions);
