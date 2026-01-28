@@ -1,9 +1,16 @@
 /// <reference lib="webworker" />
 
-class WhiteNoiseProcessor
-  extends AudioWorkletProcessor
-  implements AudioWorkletProcessor
-{
+class WhiteNoiseProcessor extends AudioWorkletProcessor {
+  constructor(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    ..._args: ConstructorParameters<AudioWorkletProcessorConstructor>
+  ) {
+    super();
+    // this.port.onmessage = (e) => {
+    //   this.port.postMessage("construct");
+    // };
+  }
+
   process(
     _inputs: Float32Array[][],
     outputs: Float32Array[][],
@@ -47,4 +54,4 @@ class WhiteNoiseProcessor
   }
 }
 
-registerProcessor("white-noise-processor", WhiteNoiseProcessor);
+void registerProcessor("white-noise-processor", WhiteNoiseProcessor);

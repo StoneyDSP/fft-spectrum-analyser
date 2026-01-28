@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fxdigital.uk/schemas/ts-vite-audioworklet/settings.schema.json",
+  "title": "WebAudio Template Settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "audioContextOptions",
+    "workletOptions",
+    "audioWorkletNodeOptions"
+  ],
+  "properties": {
+    "audioContextOptions": {
+      "$ref": "#/$defs/AudioContextOptions"
+    },
+    "workletOptions": {
+      "$ref": "#/$defs/WorkletOptions"
+    },
+    "audioWorkletNodeOptions": {
+      "$ref": "#/$defs/AudioWorkletNodeOptions"
+    }
+  },
+  "$defs": {
+    "AudioContextOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "An object used to configure the context. \nSee https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/AudioContext#options",
+      "properties": {
+        "sampleRate": {
+          "type": "number",
+          "minimum": 8000,
+          "maximum": 192000
+        },
+        "latencyHint": {
+          "description": "AudioContext latencyHint: number (seconds) or category.",
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "enum": [
+                "balanced",
+                "interactive",
+                "playback"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "WorkletOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "credentials": {
+          "description": "Omit this property for undefined. If you choose to use null, normalize it in code.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "omit",
+                "same-origin",
+                "include"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AudioWorkletNodeOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "numberOfInputs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1,
+          "description": "The value to initialize the numberOfInputs property to. Defaults to 1."
+        },
+        "numberOfOutputs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1,
+          "description": "The value to initialize the numberOfOutputs property to. Defaults to 1."
+        },
+        "outputChannelCount": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 0,
+          "description": "An array defining the number of channels for each output. For example, outputChannelCount: [n, m] specifies the number of channels in the first output to be n and the second output to be m. The array length must match numberOfOutputs."
+        },
+        "parameterData": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "An object containing the initial values of custom AudioParam objects on this node (in its parameters property), with key being the name of a custom parameter and value being its initial value."
+        },
+        "processorOptions": {
+          "description": "Free-form options passed to the processor constructor as processorOptions.",
+          "type": [
+            "object",
+            "array",
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "channelCount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Represents an integer used to determine how many channels are used when up-mixing and down-mixing connections to any inputs to the node. Its usage and precise definition depend on the value of AudioNode.channelCountMode."
+        },
+        "channelCountMode": {
+          "type": "string",
+          "enum": [
+            "max",
+            "clamped-max",
+            "explicit"
+          ],
+          "description": "Represents an enumerated value describing the way channels must be matched between the node's inputs and outputs."
+        },
+        "channelInterpretation": {
+          "type": "string",
+          "enum": [
+            "speakers",
+            "discrete"
+          ],
+          "description": "Represents an enumerated value describing the meaning of the channels. This interpretation will define how audio up-mixing and down-mixing will happen. The possible values are \"speakers\" or \"discrete\"."
+        }
+      }
+    }
+  }
+}

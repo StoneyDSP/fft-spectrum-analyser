@@ -17,8 +17,8 @@
       "#package.json": [
         "./package.json"
       ],
-      "#settings.json": [
-        "./settings.json"
+      "#options.json": [
+        "./options.json"
       ]
     },
     "removeComments": false,

@@ -41,7 +41,7 @@ $ npm run dev
   - [Linting & Formatting](#linting--formatting)
   - [Git / Commits](#git--commits)
   - [Maintenance](#maintenance)
-- [Settings](#settings)
+- [Options](#options)
 - [Acknowledgements / Further Reading](#acknowledgements--further-reading)
 
 ## Requirements
@@ -148,9 +148,9 @@ Remove node_modules:
 npm run wipe
 ```
 
-## Settings
+## Options
 
-Edit `settings.json` and relaunch the app.
+Edit `options.json` and relaunch the app.
 
 - [`audioContextOptions`](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/AudioContext#options): An object used to configure the context. The available properties are:
   - `latencyHint`: The type of playback that the context will be used for, as a predefined string (`"balanced"`, `"interactive"` or `"playback"`) or a double-precision floating-point value indicating the preferred maximum latency of the context in seconds. The user agent may or may not choose to meet this request; check the value of AudioContext.baseLatency to determine the true latency after creating the context.

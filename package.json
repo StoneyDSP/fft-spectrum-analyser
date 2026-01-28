@@ -19,7 +19,7 @@
   },
   "imports": {
     "#package.json": "./package.json",
-    "#settings.json": "./settings.json"
+    "#options.json": "./options.json"
   },
   "files": [
     "dist"

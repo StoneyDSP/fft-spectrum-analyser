@@ -1,13 +1,13 @@
-import { SpectrumAnalyser } from "./SpectrumAnalyser";
-import { addAudioWorkletModule } from "./utils/addAudioWorkletModule";
-import { createAudioContext } from "./utils/createAudioContext";
-import { createAudioWorkletNode } from "./utils/createAudioWorkletNode";
-import { getAudioWorklet } from "./utils/getAudioWorklet";
-export { addAudioWorkletModule } from "./utils/addAudioWorkletModule";
-export { connectAudioWorkletNode } from "./utils/connectAudioWorkletNode";
-export { createAudioContext } from "./utils/createAudioContext";
-export { createAudioWorkletNode } from "./utils/createAudioWorkletNode";
-export { getAudioWorklet } from "./utils/getAudioWorklet";
+import { SpectrumAnalyser } from "./lib/SpectrumAnalyser";
+import { addAudioWorkletModule } from "./lib/utils/addAudioWorkletModule";
+import { createAudioContext } from "./lib/utils/createAudioContext";
+import { createAudioWorkletNode } from "./lib/utils/createAudioWorkletNode";
+import { getAudioWorklet } from "./lib/utils/getAudioWorklet";
+export { addAudioWorkletModule } from "./lib/utils/addAudioWorkletModule";
+export { connectAudioWorkletNode } from "./lib/utils/connectAudioWorkletNode";
+export { createAudioContext } from "./lib/utils/createAudioContext";
+export { createAudioWorkletNode } from "./lib/utils/createAudioWorkletNode";
+export { getAudioWorklet } from "./lib/utils/getAudioWorklet";
 
 export function Launch(
   moduleURL: string | URL,
@@ -15,10 +15,11 @@ export function Launch(
   options: {
     audioContextOptions?: AudioContextOptions | undefined;
     workletOptions?: WorkletOptions | undefined;
-    workletNodeOptions?: AudioWorkletNodeOptions | undefined;
+    audioWorkletNodeOptions?: AudioWorkletNodeOptions | undefined;
   }
 ): () => void {
-  const { audioContextOptions, workletNodeOptions, workletOptions } = options;
+  const { audioContextOptions, audioWorkletNodeOptions, workletOptions } =
+    options;
 
   const audioContext: AudioContext = createAudioContext(audioContextOptions);
   const audioWorklet: AudioWorklet = getAudioWorklet(audioContext);
@@ -56,8 +57,12 @@ export function Launch(
     if (!started) {
       started = true;
 
+      // ---- App
       app.style.display = "none";
+      app.style = "";
+      app.innerHTML = "";
 
+      // ---- Canvas
       document.body.appendChild(cv);
 
       await addAudioWorkletModule(audioWorklet, moduleURL, workletOptions);
@@ -67,7 +72,7 @@ export function Launch(
       workletNode = createAudioWorkletNode(
         audioContext,
         name,
-        workletNodeOptions
+        audioWorkletNodeOptions
       );
 
       workletNode.connect(master);
