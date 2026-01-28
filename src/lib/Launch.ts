@@ -23,13 +23,25 @@ export function Launch(
   const audioContext: AudioContext = createAudioContext(audioContextOptions);
   const audioWorklet: AudioWorklet = getAudioWorklet(audioContext);
 
+  let cv: HTMLCanvasElement | null = null;
   let spectrum: SpectrumAnalyser | null = null;
   let master: GainNode | null = null;
   let workletNode: AudioWorkletNode | null = null;
   let started: boolean = false;
 
+  // ---- App
+  const app = document.getElementById("app") as HTMLDivElement;
+  app.style.width = "100vw";
+  app.style.height = "100vh";
+  app.style.background = "black";
+  app.style.textAlign = "center";
+  app.style.lineHeight = "100vh";
+  app.style.color = "white";
+  app.style.fontSize = "xx-large";
+  app.innerHTML = "Click me!";
+
   // ---- Canvas
-  const cv = document.createElement("canvas");
+  cv = document.createElement("canvas");
   cv.id = "spectrum";
   cv.style.position = "fixed";
   cv.style.left = "0";
@@ -38,12 +50,13 @@ export function Launch(
   cv.style.height = "100vh";
   cv.style.display = "block";
   cv.style.background = "black";
-  document.body.appendChild(cv);
 
   const onClick: () => Promise<void> = async () => {
     // First click: build graph + resume audio, once
     if (!started) {
       started = true;
+
+      document.body.appendChild(cv);
 
       await addAudioWorkletModule(audioWorklet, moduleURL, workletOptions);
 
@@ -62,12 +75,20 @@ export function Launch(
         audioContext,
         master,
         cv
+        // {
+        //   mode: "LR",
+        //   fftSize: 32768,
+        //   minDecibels: -120.0,
+        //   maxDecibels: 12.0,
+        //   smoothingTimeConstant: 0.0,
+        //   persistence: 0.5,
+        // }
       );
       spectrum.setFFTSize(32768);
       spectrum.setFloor(-120.0);
       spectrum.setCeiling(12.0);
-      spectrum.setSmoothingTimeConstant(0.0125); // “integration time 0ms”
-      spectrum.setPersistence(0.0);
+      spectrum.setSmoothingTimeConstant(0.0); // “integration time 0ms”
+      spectrum.setPersistence(0.1);
       spectrum.setMode("LR"); // "M" or "LR"
 
       master.connect(audioContext.destination);

@@ -4,6 +4,7 @@ const PARAMS: SpectrumAnalyser.Params = {
   smoothingTimeConstant: 0.0,
   maxDecibels: 0.0,
   minDecibels: -450.0,
+  persistence: 0.0,
 };
 
 class SpectrumAnalyser {
@@ -20,6 +21,7 @@ class SpectrumAnalyser {
         params?.smoothingTimeConstant ?? PARAMS.smoothingTimeConstant,
       maxDecibels: params?.maxDecibels ?? PARAMS.maxDecibels,
       minDecibels: params?.minDecibels ?? PARAMS.minDecibels,
+      persistence: params?.persistence ?? PARAMS.persistence,
     };
 
     this.parent = parent;
@@ -43,6 +45,8 @@ class SpectrumAnalyser {
     this.analyserR.minDecibels = mergedParams.minDecibels;
     this.analyserL.maxDecibels = mergedParams.maxDecibels;
     this.analyserR.maxDecibels = mergedParams.maxDecibels;
+
+    this.persistence = this.clamp01(mergedParams.persistence);
 
     parent.connect(this.splitter);
     this.splitter.connect(this.analyserL, 0);
@@ -164,8 +168,6 @@ class SpectrumAnalyser {
     } catch (e) {
       console.error(e);
     }
-
-    // this.cv.remove();
   }
 
   /// PROTECTED
@@ -360,9 +362,10 @@ class SpectrumAnalyser {
   public static createSpectrumAnalyser(
     ctx: AudioContext,
     master: AudioNode,
-    canvasEl: HTMLCanvasElement
+    canvasEl: HTMLCanvasElement,
+    params?: Partial<SpectrumAnalyser.Params>
   ): SpectrumAnalyser {
-    return new SpectrumAnalyser(ctx, master, canvasEl);
+    return new SpectrumAnalyser(ctx, master, canvasEl, params);
   }
 }
 
@@ -373,6 +376,7 @@ declare namespace SpectrumAnalyser {
     minDecibels: number;
     maxDecibels: number;
     mode: Mode;
+    persistence: number;
   };
   /**
    * - "M" - Mid only
