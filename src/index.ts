@@ -5,9 +5,9 @@ import {
 } from "#settings.json";
 import { Launch } from "./lib/Launch";
 
-import whiteNoiseWorkletUrl from "./processors/white-noise-processor.ts?url";
+import workletUrl from "./processors/white-noise-processor?worker&url";
 
-void Launch(whiteNoiseWorkletUrl, "white-noise-processor", {
+void Launch(workletUrl, "white-noise-processor", {
   audioContextOptions: audioContextOptions satisfies AudioContextOptions,
   workletOptions: workletOptions satisfies WorkletOptions,
   workletNodeOptions: audioWorkletNodeOptions satisfies AudioWorkletNodeOptions,
