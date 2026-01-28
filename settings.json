@@ -1,0 +1,15 @@
+{
+  "audioContextOptions": {
+    "sampleRate": 44100,
+    "latencyHint": 20
+  },
+  "workletOptions": {},
+  "audioWorkletNodeOptions": {
+    "numberOfInputs": 0,
+    "numberOfOutputs": 1,
+    "outputChannelCount": [
+      1
+    ],
+    "parameterData": {}
+  }
+}

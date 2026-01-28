@@ -16,6 +16,9 @@
     "paths": {
       "#package.json": [
         "./package.json"
+      ],
+      "#settings.json": [
+        "./settings.json"
       ]
     },
     "removeComments": false,
