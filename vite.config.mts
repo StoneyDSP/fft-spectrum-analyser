@@ -20,9 +20,17 @@ const config = defineConfig(
       __NODE_ENV__: JSON.stringify(env["NODE_ENV"]),
     };
 
+    const pagesUrl = process.env.CI_PAGES_URL;
+    const baseUrl =
+      command === "build" && pagesUrl
+        ? new URL(pagesUrl).pathname.replace(/\/?$/, "/")
+        : "/";
+
     const sharedOptions: UserConfig = {
       root: process.cwd(),
-      base: "/",
+      // Prefer CI_PAGES_URL because it includes subgroup path, not just project name.
+      // Example: https://fx-audio-dev.gitlab.io/_templates/ts-vite-audioworklet
+      base: baseUrl,
 
       publicDir: "public",
       appType: "spa",
