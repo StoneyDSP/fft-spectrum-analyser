@@ -1,11 +1,8 @@
 {
   "audioContextOptions": {
-    "sampleRate": 44100,
-    "latencyHint": "balanced"
+    "sampleRate": 44100
   },
-  "workletOptions": {
-    "credentials": "same-origin"
-  },
+  "workletOptions": {},
   "audioWorkletNodeOptions": {
     "numberOfInputs": 0,
     "numberOfOutputs": 1,
